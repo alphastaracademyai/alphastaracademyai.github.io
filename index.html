@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>USACO Bronze Workshop</title>
   <link rel="icon" type="image/jpeg" sizes="32x32" href="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAgACADASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAABgcDBAUI/8QALRAAAQMDAgQFAwUAAAAAAAAAAQIDBAUGEQASByExURMiQWFxFlKBMjNCkZL/xAAYAQADAQEAAAAAAAAAAAAAAAACAwQABf/EACQRAAECBQQCAwAAAAAAAAAAAAECEQADBCFREjFBcWGBBROh/9oADAMBAAIRAxEAPwDsvVepTGKfAfmyVbWmUFaj8enzrMviQ9Gtx5bLymCtaG1up6tpUoAn+joFri6fSKqxS11ORIt8usuzCo+IlpRJwFKHRJOCdXU1J9w1E+umf3e0cyt+QMhWgJxd9iXa2LXxG7wtqM2oTK+uoIU3IMpt0oV1SlbYKR/nGjjSsuBd8UC6q9cFvQKLJo09Ed0yJsoISkNtBJIO4YHufbWXw+4h8SbzlgU+36MzCSrD0x1DobR3AO/zK9h+cadPpVT3nIICWHO1haNTTxTpElblTnje5vDWuSVCh0WS9UGw7H27VNYz4hPIJHzoeVIsilNM23UEw4b1WASuE8srUokckrUc47DJHPpqC7Y1XuatIp9LUY8OCvLkpWQnxfb7inpy9c6mPDS13qNLgT4y5siYMvTXjl/d13JV/HB7fnOhSmVKlATFlzdh+Px5z1Aa5s+oUpCAybAnnLc+MdwOzbWg13iN9LVGRLNv0amR3olNQ6Q0o5KfOf1Kxt9Tn37tCHGjQ4rcWIw1HYaTtbbbSEpSOwA6aV/Dmi3RROKMyNcD7k+OmjhmFPKf3mkOpKQo/eN5Bzz+eumrpVaoulAU4AHXk955iukSGKtLFzH/2Q==">
-  <meta name="workshop-version" content="74">
+  <meta name="workshop-version" content="77">
   <style>
 :root {
   --banner-height: 54px;
@@ -1091,13 +1091,6 @@ pre {
 .cb-dial:focus-visible { outline: 2px solid #367fc7; outline-offset: 3px; }
 .cb-dial[aria-disabled="true"] { cursor: default; }
 .cb-dial.cb-dragging { cursor: grabbing; }
-.cb-rotor, .cb-numeral {
-  transition: transform .18s ease-out;
-}
-.cb-rotor { transform-box: view-box; transform-origin: center; }
-.cb-numeral { transform-box: fill-box; transform-origin: center; }
-.cb-dragging .cb-rotor, .cb-dragging .cb-numeral,
-.cb-spinning .cb-rotor, .cb-spinning .cb-numeral { transition: none; }
 .cb-tick { stroke: #b7cadd; stroke-width: 1; stroke-linecap: round; }
 .cb-tick-major { stroke: #7e9ab5; stroke-width: 1.7; }
 .cb-dial .cb-numeral { fill: #456078; font-size: 12px; font-weight: 600; }
@@ -1160,9 +1153,6 @@ pre {
   .cb-note h3 { font-size: 18px; }
   .cb-feedback { flex-basis: 100%; }
   .cb-feedback:empty { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cb-rotor, .cb-numeral { transition: none; }
 }
 
 .le-game-panel { padding: 12px; }
@@ -2041,9 +2031,13 @@ function initCodebreaker(root, { read = () => null, write = () => {}, onComplete
   }
   function draw(dial) {
     const digit = digitAt(dial.angle);
-    dial.rotor.style.transform = `rotate(${dial.angle}deg)`;
-    for (const label of dial.labels) label.style.transform = `rotate(${-dial.angle}deg)`;
-    dial.labels.forEach((label, i) => label.classList.toggle('cb-selected', i + 1 === digit));
+    dial.rotor.setAttribute('transform', `rotate(${dial.angle} 60 60)`);
+    dial.labels.forEach((label, i) => {
+      const [x, y] = polar(i * 40 + dial.angle, 36);
+      label.setAttribute('x', x);
+      label.setAttribute('y', y);
+      label.classList.toggle('cb-selected', i + 1 === digit);
+    });
     dial.value.textContent = digit;
     dial.element.setAttribute('aria-valuenow', digit);
   }
@@ -2081,7 +2075,8 @@ function initCodebreaker(root, { read = () => null, write = () => {}, onComplete
       <svg class="cb-dial" viewBox="0 0 120 120" role="slider" tabindex="0" aria-label="Dial ${index + 1}, d${index + 1}" aria-valuemin="1" aria-valuemax="9" aria-valuenow="1">
         <circle cx="60" cy="60" r="57" fill="#dfeaf4" stroke="#8faac3" stroke-width="1.2"/>
         <circle cx="60" cy="60" r="54" fill="#f6faff" stroke="#bacddd" stroke-width=".8"/>
-        <g class="cb-rotor">${ticks}${labels}</g>
+        <g class="cb-rotor">${ticks}</g>
+        <g class="cb-numerals">${labels}</g>
         <circle cx="60" cy="60" r="25" fill="#fff" stroke="#a9bfd3" stroke-width="1.2"/>
         <text class="cb-dial-name" x="60" y="49" text-anchor="middle" dominant-baseline="central">d${index + 1}</text>
         <text class="cb-value" x="60" y="67" text-anchor="middle" dominant-baseline="central">1</text>
